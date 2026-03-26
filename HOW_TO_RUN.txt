@@ -1,0 +1,119 @@
+================================================================================
+   HOW TO RUN - Dr Agarwal Eye Hospital Management System
+================================================================================
+
+SIMPLE 3-STEP GUIDE:
+--------------------
+
+STEP 1: Install pnpm (one-time only)
+-------------------------------------
+Open terminal/command prompt and run:
+
+    npm install -g pnpm
+
+Press Enter and wait for completion.
+
+
+STEP 2: Install Dependencies
+-----------------------------
+Navigate to project folder:
+
+    cd dr-agarwal-hospital
+
+Then install packages:
+
+    pnpm install
+
+This will take 3-5 minutes. Wait for it to complete.
+
+
+STEP 3: Run the Application
+----------------------------
+Start the development server:
+
+    pnpm dev
+
+You'll see output like:
+
+    VITE v6.3.5  ready in XXX ms
+    ➜  Local:   http://localhost:5173/
+
+Open your browser and go to:
+
+    http://localhost:5173
+
+
+THAT'S IT! The app should be running now.
+
+
+================================================================================
+
+TEST CREDENTIALS:
+-----------------
+
+Patient Login:
+  Email: patient@test.com
+  Password: password123
+
+Doctor Login:
+  Email: doctor@test.com
+  Password: password123
+
+
+================================================================================
+
+ALTERNATIVE (if you don't want to use pnpm):
+--------------------------------------------
+
+Replace pnpm with npm in all commands:
+
+    npm install          (instead of pnpm install)
+    npm run dev         (instead of pnpm dev)
+    npm run build       (instead of pnpm build)
+
+
+================================================================================
+
+TROUBLESHOOTING:
+----------------
+
+1. Port already in use?
+   Run: pnpm dev --port 3000
+
+2. Module not found errors?
+   Delete node_modules folder and run: pnpm install
+
+3. Blank page?
+   Open browser console (F12) and check for errors
+
+4. Changes not showing?
+   Hard refresh browser (Ctrl + F5)
+
+
+================================================================================
+
+TO STOP THE SERVER:
+-------------------
+Press Ctrl + C in the terminal
+
+
+TO START AGAIN:
+---------------
+Run: pnpm dev
+
+
+================================================================================
+
+NEED MORE HELP?
+---------------
+Read the detailed guides:
+- QUICK_START.md - Quick reference
+- SETUP_INSTRUCTIONS.md - Detailed step-by-step guide
+- README.md - Full documentation
+
+
+================================================================================
+
+Built for Dr Agarwal Eye Hospital, Chembur, Mumbai
+React + Vite + Tailwind CSS
+================================================================================
