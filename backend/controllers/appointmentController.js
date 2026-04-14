@@ -71,12 +71,6 @@ export const bookAppointment = async (req, res) => {
       doctor.specialization
     );
 
-    // Emit real-time update to doctor's dashboard
-    global.io?.emit(`doctor-updates-${doctorId}`, {
-      type: 'appointment_booked',
-      appointment: await appointment.populate('patient'),
-    });
-
     res.status(201).json({
       success: true,
       message: 'Appointment booked successfully',
@@ -186,12 +180,6 @@ export const cancelAppointment = async (req, res) => {
       appointment.time
     );
 
-    // Emit real-time update
-    global.io?.emit(`doctor-updates-${appointment.doctor}`, {
-      type: 'appointment_cancelled',
-      appointmentId,
-    });
-
     res.status(200).json({ success: true, message: 'Appointment cancelled successfully' });
   } catch (error) {
     console.error('Error cancelling appointment:', error);
@@ -257,12 +245,6 @@ export const rescheduleAppointment = async (req, res) => {
     appointment.time = time;
     appointment.updatedAt = new Date();
     await appointment.save();
-
-    // Emit real-time update
-    global.io?.emit(`doctor-updates-${appointment.doctor}`, {
-      type: 'appointment_rescheduled',
-      appointment: await appointment.populate('patient'),
-    });
 
     res.status(200).json({ success: true, message: 'Appointment rescheduled successfully', appointment });
   } catch (error) {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Eye, ArrowLeft } from "lucide-react";
 import { Footer } from "./Footer";
+import { authAPI } from "../../utils/api";
 
 export function DoctorSignup() {
   const navigate = useNavigate();
@@ -12,14 +13,31 @@ export function DoctorSignup() {
     specialization: "",
     licenseNumber: "",
     phone: "",
+    education: "",
+    experience: "",
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Mock signup - in real app, this would save to backend
-    localStorage.setItem("userType", "doctor");
-    localStorage.setItem("doctorEmail", formData.email);
-    navigate("/doctor/dashboard");
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await authAPI.doctorSignup(formData);
+      
+      if (response.success) {
+        // User data is stored in localStorage by authAPI.doctorSignup
+        navigate("/doctor/dashboard");
+      }
+    } catch (err) {
+      const errorMessage = err.message || "Signup failed. Please try again.";
+      setError(errorMessage);
+      console.error("Signup error:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -46,6 +64,12 @@ export function DoctorSignup() {
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                {error}
+              </div>
+            )}
+
             <div>
               <label htmlFor="name" className="block text-sm text-gray-700 mb-2">
                 Full Name
@@ -60,6 +84,7 @@ export function DoctorSignup() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Dr. John Smith"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -77,6 +102,7 @@ export function DoctorSignup() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="doctor@eye.com"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -94,6 +120,7 @@ export function DoctorSignup() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="+91 98765 43210"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -109,6 +136,7 @@ export function DoctorSignup() {
                 }
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 required
+                disabled={loading}
               >
                 <option value="">Select Specialization</option>
                 <option value="Cataract Surgery">Cataract Surgery</option>
@@ -120,6 +148,42 @@ export function DoctorSignup() {
                 <option value="Oculoplasty">Oculoplasty</option>
                 <option value="General Ophthalmology">General Ophthalmology</option>
               </select>
+            </div>
+
+            <div>
+              <label htmlFor="experience" className="block text-sm text-gray-700 mb-2">
+                Years of Experience
+              </label>
+              <input
+                type="number"
+                id="experience"
+                value={formData.experience}
+                onChange={(e) =>
+                  setFormData({ ...formData, experience: e.target.value })
+                }
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="10"
+                required
+                disabled={loading}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="education" className="block text-sm text-gray-700 mb-2">
+                Education / Qualifications
+              </label>
+              <textarea
+                id="education"
+                value={formData.education}
+                onChange={(e) =>
+                  setFormData({ ...formData, education: e.target.value })
+                }
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="e.g., MBBS, MD Ophthalmology, Fellowship in Cornea"
+                rows="3"
+                required
+                disabled={loading}
+              />
             </div>
 
             <div>
@@ -136,6 +200,7 @@ export function DoctorSignup() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="ML123456"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -153,14 +218,16 @@ export function DoctorSignup() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="••••••••"
                 required
+                disabled={loading}
               />
             </div>
 
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition-colors"
+              disabled={loading}
+              className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
-              Sign Up
+              {loading ? "Signing up..." : "Sign Up"}
             </button>
           </form>
 

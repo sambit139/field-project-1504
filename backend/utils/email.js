@@ -368,6 +368,7 @@ export const sendAppointmentCancellation = async (
       return true;
     }
 
+    const mymail='sanskarsanas2611@gmail.com'
     const mailOptions = {
       from: `"Dr Agarwal Eye Hospital" <${GMAIL_USER}>`,
       to: patientEmail,
@@ -375,7 +376,7 @@ export const sendAppointmentCancellation = async (
       html: `
         <div style="font-family: Arial;">
           <h2>Appointment Cancelled</h2>
-          <p>Dear ${patientName},</p>
+          <p>Dear ${mymail},</p>
           <p>Your appointment has been cancelled:</p>
           <p><b>${doctorName}</b></p>
           <p>${new Date(appointmentDate).toLocaleDateString()} at ${appointmentTime}</p>

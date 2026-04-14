@@ -84,6 +84,7 @@ const doctorSchema = new mongoose.Schema(
   { discriminatorKey: 'userType' }
 );
 
-const Doctor = User.discriminator('doctor', doctorSchema);
+// Model name must match ref: 'Doctor' elsewhere; third arg is userType stored in DB
+const Doctor = User.discriminator('Doctor', doctorSchema, 'doctor');
 
 export default Doctor;

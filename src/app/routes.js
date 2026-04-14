@@ -8,6 +8,8 @@ import { DoctorSignup } from "./components/DoctorSignup";
 import { PatientSignup } from "./components/PatientSignup";
 import { DoctorDashboard } from "./components/DoctorDashboard";
 import { PatientDashboard } from "./components/PatientDashboard";
+import { AdminLogin } from "./components/AdminLogin";
+import { AdminDashboard } from "./components/AdminDashboard";
 
 export const router = createBrowserRouter([
   {
@@ -22,6 +24,8 @@ export const router = createBrowserRouter([
       { path: "patient/login", Component: PatientLogin },
       { path: "patient/signup", Component: PatientSignup },
       { path: "patient/dashboard", Component: PatientDashboard },
+      { path: "admin/comp", Component: AdminLogin },
+      { path: "admin/comp/dashboard", Component: AdminDashboard },
     ],
   },
 ]);

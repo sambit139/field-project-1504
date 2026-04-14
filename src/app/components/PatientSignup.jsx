@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Users, ArrowLeft } from "lucide-react";
 import { Footer } from "./Footer";
+import { authAPI } from "../../utils/api";
 
 export function PatientSignup() {
   const navigate = useNavigate();
@@ -11,15 +12,31 @@ export function PatientSignup() {
     password: "",
     phone: "",
     dateOfBirth: "",
-    bloodGroup: "",
+    gender: "",
+    address: "",
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Mock signup - in real app, this would save to backend
-    localStorage.setItem("userType", "patient");
-    localStorage.setItem("patientEmail", formData.email);
-    navigate("/patient/dashboard");
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await authAPI.patientSignup(formData);
+      
+      if (response.success) {
+        // User data is stored in localStorage by authAPI.patientSignup
+        navigate("/patient/dashboard");
+      }
+    } catch (err) {
+      const errorMessage = err.message || "Signup failed. Please try again.";
+      setError(errorMessage);
+      console.error("Signup error:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -46,6 +63,12 @@ export function PatientSignup() {
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                {error}
+              </div>
+            )}
+
             <div>
               <label htmlFor="name" className="block text-sm text-gray-700 mb-2">
                 Full Name
@@ -60,6 +83,7 @@ export function PatientSignup() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 placeholder="John Doe"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -77,6 +101,7 @@ export function PatientSignup() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 placeholder="patient@eye.com"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -94,6 +119,7 @@ export function PatientSignup() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 placeholder="+91 98765 43210"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -110,32 +136,46 @@ export function PatientSignup() {
                 }
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 required
+                disabled={loading}
               />
             </div>
 
             <div>
-              <label htmlFor="bloodGroup" className="block text-sm text-gray-700 mb-2">
-                Blood Group
+              <label htmlFor="gender" className="block text-sm text-gray-700 mb-2">
+                Gender
               </label>
               <select
-                id="bloodGroup"
-                value={formData.bloodGroup}
+                id="gender"
+                value={formData.gender}
                 onChange={(e) =>
-                  setFormData({ ...formData, bloodGroup: e.target.value })
+                  setFormData({ ...formData, gender: e.target.value })
                 }
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 required
+                disabled={loading}
               >
-                <option value="">Select Blood Group</option>
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
+                <option value="">Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
               </select>
+            </div>
+
+            <div>
+              <label htmlFor="address" className="block text-sm text-gray-700 mb-2">
+                Address
+              </label>
+              <input
+                type="text"
+                id="address"
+                value={formData.address}
+                onChange={(e) =>
+                  setFormData({ ...formData, address: e.target.value })
+                }
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                placeholder="Your address"
+                disabled={loading}
+              />
             </div>
 
             <div>
@@ -152,20 +192,22 @@ export function PatientSignup() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 placeholder="••••••••"
                 required
+                disabled={loading}
               />
             </div>
 
             <button
               type="submit"
-              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition-colors"
+              disabled={loading}
+              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
-              Sign Up
+              {loading ? "Signing up..." : "Sign Up"}
             </button>
           </form>
 
           <p className="text-center text-gray-600 mt-6">
             Already have an account?{" "}
-            <Link to="/patient/signup" className="text-green-600 hover:text-green-700">
+            <Link to="/patient/login" className="text-green-600 hover:text-green-700">
               Login here
             </Link>
           </p>

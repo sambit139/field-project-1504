@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Users, ArrowLeft } from "lucide-react";
 import { Footer } from "./Footer";
+import { authAPI } from "../../utils/api";
 
 export function PatientLogin() {
   const navigate = useNavigate();
@@ -9,13 +10,28 @@ export function PatientLogin() {
     email: "",
     password: "",
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Mock login - in real app, this would validate against backend
-    localStorage.setItem("userType", "patient");
-    localStorage.setItem("patientEmail", formData.email);
-    navigate("/patient/dashboard");
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await authAPI.patientLogin(formData.email, formData.password);
+      
+      if (response.success) {
+        // User data is stored in localStorage by authAPI.patientLogin
+        navigate("/patient/dashboard");
+      }
+    } catch (err) {
+      const errorMessage = err.message || "Login failed. Please try again.";
+      setError(errorMessage);
+      console.error("Login error:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -42,6 +58,12 @@ export function PatientLogin() {
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                {error}
+              </div>
+            )}
+
             <div>
               <label htmlFor="email" className="block text-sm text-gray-700 mb-2">
                 Email Address
@@ -56,6 +78,7 @@ export function PatientLogin() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 placeholder="patient@eye.com"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -73,14 +96,16 @@ export function PatientLogin() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 placeholder="••••••••"
                 required
+                disabled={loading}
               />
             </div>
 
             <button
               type="submit"
-              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition-colors"
+              disabled={loading}
+              className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
-              Login
+              {loading ? "Logging in..." : "Login"}
             </button>
           </form>
 

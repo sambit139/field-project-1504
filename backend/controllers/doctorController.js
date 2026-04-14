@@ -66,12 +66,6 @@ export const addAppointmentSlots = async (req, res) => {
 
     await doctor.save();
 
-    // Emit real-time update
-    global.io?.emit('doctor-slots-updated', {
-      doctorId: req.doctor._id,
-      slots: doctor.appointmentSlots,
-    });
-
     res.status(201).json({
       success: true,
       message: `${newSlots.length} slots added successfully`,
@@ -104,12 +98,6 @@ export const removeAppointmentSlot = async (req, res) => {
     doctor.appointmentSlots.id(slotId).deleteOne();
     await doctor.save();
 
-    // Emit real-time update
-    global.io?.emit('doctor-slots-updated', {
-      doctorId: req.doctor._id,
-      slots: doctor.appointmentSlots,
-    });
-
     res.status(200).json({ success: true, message: 'Slot removed successfully', slots: doctor.appointmentSlots });
   } catch (error) {
     console.error('Error removing slot:', error);
@@ -137,12 +125,6 @@ export const updateAppointmentSlot = async (req, res) => {
 
     slot.isAvailable = isAvailable;
     await doctor.save();
-
-    // Emit real-time update
-    global.io?.emit('doctor-slots-updated', {
-      doctorId: req.doctor._id,
-      slots: doctor.appointmentSlots,
-    });
 
     res.status(200).json({ success: true, message: 'Slot updated successfully', slots: doctor.appointmentSlots });
   } catch (error) {

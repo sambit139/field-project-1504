@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Users, Calendar, Clock, LogOut, CheckCircle, XCircle, Eye, Search, Filter, CalendarDays, User, Stethoscope, ArrowRight, Phone, Mail } from "lucide-react";
+import { Users, Calendar, Clock, LogOut, CheckCircle, XCircle, Eye, Search, Filter, CalendarDays, User, Stethoscope, ArrowRight, Phone, Mail, Loader } from "lucide-react";
 import { Footer } from "./Footer";
+import { doctorsAPI, appointmentsAPI, authAPI } from "../../utils/api.js";
 
 export function PatientDashboard() {
   const navigate = useNavigate();
@@ -10,112 +11,121 @@ export function PatientDashboard() {
   const [myAppointments, setMyAppointments] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSpecialization, setSelectedSpecialization] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [bookingSlot, setBookingSlot] = useState(null);
+  const [error, setError] = useState("");
 
+  // Fetch doctors and appointments on mount
   useEffect(() => {
-    // Initialize mock doctors and slots
-    const mockDoctors = [
-      {
-        id: "1",
-        name: "Dr. Ramesh Agarwal",
-        specialization: "Cataract Surgery",
-        experience: "25 years",
-        education: "MBBS, MS (Ophthalmology)",
-        slots: [
-          { id: "1", time: "09:00 AM", isAvailable: true },
-          { id: "2", time: "10:00 AM", isAvailable: false },
-          { id: "3", time: "11:00 AM", isAvailable: true },
-          { id: "4", time: "02:00 PM", isAvailable: true },
-        ],
-      },
-      {
-        id: "2",
-        name: "Dr. Priya Menon",
-        specialization: "Retina Specialist",
-        experience: "18 years",
-        education: "MBBS, DNB (Ophthalmology)",
-        slots: [
-          { id: "5", time: "09:00 AM", isAvailable: true },
-          { id: "6", time: "10:00 AM", isAvailable: true },
-          { id: "7", time: "11:00 AM", isAvailable: false },
-          { id: "8", time: "03:00 PM", isAvailable: true },
-        ],
-      },
-      {
-        id: "3",
-        name: "Dr. Suresh Kumar",
-        specialization: "Glaucoma Specialist",
-        experience: "20 years",
-        education: "MBBS, MS, FRCS",
-        slots: [
-          { id: "9", time: "10:00 AM", isAvailable: true },
-          { id: "10", time: "11:00 AM", isAvailable: true },
-          { id: "11", time: "02:00 PM", isAvailable: false },
-          { id: "12", time: "04:00 PM", isAvailable: true },
-        ],
-      },
-    ];
-    setDoctors(mockDoctors);
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        // Check if user is authenticated
+        if (!authAPI.isAuthenticated()) {
+          navigate("/patient-login");
+          return;
+        }
 
-    // Load appointments from localStorage
-    const savedAppointments = localStorage.getItem("appointments");
-    if (savedAppointments) {
-      setMyAppointments(JSON.parse(savedAppointments));
-    }
-  }, []);
+        // Fetch doctors
+        const doctorsData = await doctorsAPI.getAllDoctors();
+        if (doctorsData.success && doctorsData.doctors) {
+          setDoctors(doctorsData.doctors);
+        }
+
+        // Fetch appointments
+        const appointmentsData = await appointmentsAPI.getPatientAppointments();
+        if (appointmentsData.success && appointmentsData.appointments) {
+          setMyAppointments(appointmentsData.appointments);
+        }
+      } catch (err) {
+        console.error("Error fetching data:", err);
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [navigate]);
 
   const handleLogout = () => {
-    localStorage.removeItem("userType");
-    localStorage.removeItem("patientEmail");
+    authAPI.logout();
     navigate("/");
   };
 
-  const bookAppointment = (doctor, slot) => {
-    const newAppointment = {
-      id: Date.now().toString(),
-      doctorName: doctor.name,
-      specialization: doctor.specialization,
-      time: slot.time,
-      date: "March 24, 2026",
-      status: "Confirmed"
-    };
+  const bookAppointment = async (doctor, slot) => {
+    try {
+      setBookingSlot(slot.id);
+      setError("");
 
-    const updatedAppointments = [...myAppointments, newAppointment];
-    setMyAppointments(updatedAppointments);
-    localStorage.setItem("appointments", JSON.stringify(updatedAppointments));
+      const response = await appointmentsAPI.bookAppointment(
+        doctor._id,
+        slot.date,
+        slot.time,
+        "Appointment"
+      );
 
-    // Update slot availability
-    setDoctors((prevDoctors) =>
-      prevDoctors.map((d) =>
-        d.id === doctor.id
-          ? {
-              ...d,
-              slots: d.slots.map((s) =>
-                s.id === slot.id ? { ...s, isAvailable: false } : s
-              ),
-            }
-          : d
-      )
-    );
-
-    setSelectedDoctor(null);
+      if (response.success) {
+        // Refresh appointments
+        const updatedAppointments = await appointmentsAPI.getPatientAppointments();
+        if (updatedAppointments.success) {
+          setMyAppointments(updatedAppointments.appointments);
+        }
+        setSelectedDoctor(null);
+      } else {
+        setError(response.error || "Failed to book appointment");
+      }
+    } catch (err) {
+      console.error("Error booking appointment:", err);
+      setError(err.message);
+    } finally {
+      setBookingSlot(null);
+    }
   };
 
-  const cancelAppointment = (appointmentId) => {
-    const updatedAppointments = myAppointments.filter(
-      (apt) => apt.id !== appointmentId
-    );
-    setMyAppointments(updatedAppointments);
-    localStorage.setItem("appointments", JSON.stringify(updatedAppointments));
+  const cancelAppointment = async (appointmentId) => {
+    try {
+      setError("");
+
+      const response = await appointmentsAPI.cancelAppointment(appointmentId);
+
+      if (response.success) {
+        // Refresh appointments
+        const updatedAppointments = await appointmentsAPI.getPatientAppointments();
+        if (updatedAppointments.success) {
+          setMyAppointments(updatedAppointments.appointments);
+        }
+      } else {
+        setError(response.error || "Failed to cancel appointment");
+      }
+    } catch (err) {
+      console.error("Error cancelling appointment:", err);
+      setError(err.message);
+    }
   };
 
-  const specializations = ["all", ...new Set(doctors.map(d => d.specialization))];
+  const specializations = doctors.length > 0 
+    ? ["all", ...new Set(doctors.map(d => d.specialization))]
+    : ["all"];
   
   const filteredDoctors = doctors.filter(doctor => {
-    const matchesSearch = doctor.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         doctor.specialization.toLowerCase().includes(searchQuery.toLowerCase());
+    const doctorName = `${doctor.firstName || ""} ${doctor.lastName || ""}`.toLowerCase();
+    const matchesSearch = doctorName.includes(searchQuery.toLowerCase()) ||
+                         (doctor.specialization?.toLowerCase() || "").includes(searchQuery.toLowerCase());
     const matchesSpec = selectedSpecialization === "all" || doctor.specialization === selectedSpecialization;
     return matchesSearch && matchesSpec;
   });
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader className="w-10 h-10 text-blue-600 animate-spin" />
+          <p className="text-gray-600">Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50">
@@ -131,7 +141,7 @@ export function PatientDashboard() {
                 <div>
                   <h1 className="text-2xl text-gray-900">Welcome Back!</h1>
                   <p className="text-sm text-gray-600">
-                    {localStorage.getItem("patientEmail")}
+                    {authAPI.getStoredUser()?.email || "Patient"}
                   </p>
                 </div>
               </div>
@@ -178,13 +188,23 @@ export function PatientDashboard() {
                 <Clock className="w-6 h-6 text-purple-600" />
               </div>
               <span className="text-3xl text-gray-900">
-                {doctors.reduce((acc, doc) => acc + doc.slots.filter(s => s.isAvailable).length, 0)}
+                {doctors.reduce((acc, doc) => {
+                  const availableSlots = (doc.appointmentSlots || []).filter(s => s.isAvailable).length;
+                  return acc + availableSlots;
+                }, 0)}
               </span>
             </div>
             <h3 className="text-gray-700 mb-1">Available Slots</h3>
             <p className="text-xs text-gray-500">Ready to book today</p>
           </div>
         </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-4 mb-6">
+            <p className="text-red-700 text-sm">{error}</p>
+          </div>
+        )}
 
         {/* My Appointments - Lighter */}
         {myAppointments.length > 0 && (
@@ -199,7 +219,7 @@ export function PatientDashboard() {
             <div className="space-y-4">
               {myAppointments.map((appointment) => (
                 <div
-                  key={appointment.id}
+                  key={appointment._id}
                   className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-xl p-6"
                 >
                   <div className="flex items-center justify-between">
@@ -209,16 +229,18 @@ export function PatientDashboard() {
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <h3 className="text-lg text-gray-900">{appointment.doctorName}</h3>
+                          <h3 className="text-lg text-gray-900">
+                            Dr. {appointment.doctor.firstName} {appointment.doctor.lastName}
+                          </h3>
                           <span className="px-3 py-1 bg-green-600 text-white text-xs rounded-full">
                             {appointment.status}
                           </span>
                         </div>
-                        <p className="text-sm text-gray-600 mb-2">{appointment.specialization}</p>
+                        <p className="text-sm text-gray-600 mb-2">{appointment.doctor.specialization}</p>
                         <div className="flex items-center gap-4 text-sm text-gray-600">
                           <span className="flex items-center gap-1">
                             <CalendarDays className="w-4 h-4" />
-                            {appointment.date}
+                            {new Date(appointment.date).toLocaleDateString()}
                           </span>
                           <span className="flex items-center gap-1">
                             <Clock className="w-4 h-4" />
@@ -228,7 +250,7 @@ export function PatientDashboard() {
                       </div>
                     </div>
                     <button
-                      onClick={() => cancelAppointment(appointment.id)}
+                      onClick={() => cancelAppointment(appointment._id)}
                       className="px-5 py-2.5 bg-white text-red-600 rounded-xl text-sm hover:bg-red-50 transition-colors border border-red-200"
                     >
                       Cancel Appointment
@@ -278,36 +300,41 @@ export function PatientDashboard() {
 
           {/* Doctors Grid - Lighter */}
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredDoctors.map((doctor) => (
-              <div
-                key={doctor.id}
-                className="group bg-gradient-to-br from-blue-50 to-green-50 border-2 border-gray-200 rounded-2xl p-6 hover:border-blue-400 hover:shadow-lg transition-all cursor-pointer"
-                onClick={() => setSelectedDoctor(doctor)}
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm">
-                    <Eye className="w-8 h-8 text-blue-600" />
-                  </div>
-                  <div className="text-right">
-                    <div className="px-3 py-1.5 bg-green-600 text-white text-xs rounded-full inline-block">
-                      {doctor.slots.filter((s) => s.isAvailable).length} slots available
+            {filteredDoctors.map((doctor) => {
+              const availableSlots = (doctor.appointmentSlots || []).filter(s => s.isAvailable);
+              return (
+                <div
+                  key={doctor._id}
+                  className="group bg-gradient-to-br from-blue-50 to-green-50 border-2 border-gray-200 rounded-2xl p-6 hover:border-blue-400 hover:shadow-lg transition-all cursor-pointer"
+                  onClick={() => setSelectedDoctor(doctor)}
+                >
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm">
+                      <Eye className="w-8 h-8 text-blue-600" />
+                    </div>
+                    <div className="text-right">
+                      <div className="px-3 py-1.5 bg-green-600 text-white text-xs rounded-full inline-block">
+                        {availableSlots.length} slots available
+                      </div>
                     </div>
                   </div>
+                  
+                  <h3 className="text-lg text-gray-900 mb-1">
+                    Dr. {doctor.firstName} {doctor.lastName}
+                  </h3>
+                  <p className="text-sm text-blue-600 mb-3">{doctor.specialization}</p>
+                  <div className="space-y-1 text-xs text-gray-600 mb-4">
+                    <p>Experience: {doctor.experience} years</p>
+                    <p>{doctor.education}</p>
+                  </div>
+                  
+                  <button className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-xl group-hover:bg-blue-700 transition-all shadow-sm">
+                    <span>Book Appointment</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </button>
                 </div>
-                
-                <h3 className="text-lg text-gray-900 mb-1">{doctor.name}</h3>
-                <p className="text-sm text-blue-600 mb-3">{doctor.specialization}</p>
-                <div className="space-y-1 text-xs text-gray-600 mb-4">
-                  <p>Experience: {doctor.experience}</p>
-                  <p>{doctor.education}</p>
-                </div>
-                
-                <button className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-xl group-hover:bg-blue-700 transition-all shadow-sm">
-                  <span>Book Appointment</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {filteredDoctors.length === 0 && (
@@ -348,10 +375,12 @@ export function PatientDashboard() {
                       <Eye className="w-8 h-8 text-blue-600" />
                     </div>
                     <div>
-                      <h3 className="text-2xl text-gray-900 mb-1">{selectedDoctor.name}</h3>
+                      <h3 className="text-2xl text-gray-900 mb-1">
+                        Dr. {selectedDoctor.firstName} {selectedDoctor.lastName}
+                      </h3>
                       <p className="text-gray-700 mb-2">{selectedDoctor.specialization}</p>
                       <div className="flex items-center gap-3 text-sm text-gray-600">
-                        <span>{selectedDoctor.experience} experience</span>
+                        <span>{selectedDoctor.experience} years experience</span>
                         <span>•</span>
                         <span>{selectedDoctor.education}</span>
                       </div>
@@ -373,34 +402,46 @@ export function PatientDashboard() {
                   <h4 className="text-lg text-gray-900">Choose Your Time Slot</h4>
                 </div>
                 
-                <div className="grid md:grid-cols-2 gap-4">
-                  {selectedDoctor.slots.map((slot) => (
-                    <button
-                      key={slot.id}
-                      onClick={() =>
-                        slot.isAvailable && bookAppointment(selectedDoctor, slot)
-                      }
-                      disabled={!slot.isAvailable}
-                      className={`group relative p-5 rounded-xl border-2 text-left transition-all ${
-                        slot.isAvailable
-                          ? "border-green-300 bg-gradient-to-br from-green-50 to-blue-50 hover:border-green-500 hover:shadow-md cursor-pointer"
-                          : "border-gray-300 bg-gray-100 cursor-not-allowed opacity-60"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-lg text-gray-900">{slot.time}</span>
-                        {slot.isAvailable ? (
-                          <CheckCircle className="w-6 h-6 text-green-600 group-hover:scale-110 transition-transform" />
-                        ) : (
-                          <XCircle className="w-6 h-6 text-gray-400" />
-                        )}
-                      </div>
-                      <p className={`text-sm ${slot.isAvailable ? "text-green-700" : "text-gray-500"}`}>
-                        {slot.isAvailable ? "Available - Click to book" : "Already Booked"}
-                      </p>
-                    </button>
-                  ))}
-                </div>
+                {(selectedDoctor.appointmentSlots || []).length > 0 ? (
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {selectedDoctor.appointmentSlots.map((slot) => (
+                      <button
+                        key={slot._id}
+                        onClick={() =>
+                          slot.isAvailable && bookAppointment(selectedDoctor, slot)
+                        }
+                        disabled={!slot.isAvailable || bookingSlot === slot._id}
+                        className={`group relative p-5 rounded-xl border-2 text-left transition-all ${
+                          slot.isAvailable
+                            ? "border-green-300 bg-gradient-to-br from-green-50 to-blue-50 hover:border-green-500 hover:shadow-md cursor-pointer"
+                            : "border-gray-300 bg-gray-100 cursor-not-allowed opacity-60"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-lg text-gray-900">{slot.time}</span>
+                          {bookingSlot === slot._id ? (
+                            <Loader className="w-5 h-5 text-blue-600 animate-spin" />
+                          ) : slot.isAvailable ? (
+                            <CheckCircle className="w-6 h-6 text-green-600 group-hover:scale-110 transition-transform" />
+                          ) : (
+                            <XCircle className="w-6 h-6 text-gray-400" />
+                          )}
+                        </div>
+                        <p className={`text-sm ${slot.isAvailable ? "text-green-700" : "text-gray-500"}`}>
+                          {bookingSlot === slot._id ? "Booking..." : slot.isAvailable ? "Available - Click to book" : "Already Booked"}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-2">
+                          {new Date(slot.date).toLocaleDateString()}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <Clock className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                    <p className="text-gray-600">No time slots available for this doctor</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
